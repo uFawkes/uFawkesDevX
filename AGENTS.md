@@ -55,7 +55,7 @@ Read in priority order. Planning docs define *what*; architecture/governance doc
 | No `.env`/real secrets committed | gitleaks CI gate |
 | No direct push to `main` | GitHub branch protection |
 | PR titles follow Conventional Commits | CI gate |
-| Don't modify reusable workflow contracts from `paruff/ufawkespipe` | CI validation |
+| Don't modify reusable workflow contracts from `uFawkes/uFawkesPipe` | CI validation |
 | TDD commit order: test → implement → verify → commit | PR review checklist |
 
 **Soft rules — lived in docs; agent may reason about but must document:**
@@ -108,7 +108,7 @@ Read in priority order. Planning docs define *what*; architecture/governance doc
 2. Commit `.env` files or real secrets.
 3. Bypass CI gates without documented emergency procedure.
 4. Push/merge directly to `main`.
-5. Modify reusable workflow contracts (inputs/outputs) from `paruff/ufawkespipe`.
+5. Modify reusable workflow contracts (inputs/outputs) from `uFawkes/uFawkesPipe`.
 
 ## §6 TDD Commit Order
 
@@ -163,7 +163,7 @@ uFawkesDevX is the Developer Experience plane of the Fawkes IDP suite:
 ## Design and brand
 
 Fawkes and the uFawkes suite share one design reference, owned by
-uFawkes.dev: [DESIGN.md](https://github.com/paruff/uFawkes.dev/blob/main/DESIGN.md) and the machine-readable tokens at
+uFawkes.dev: [DESIGN.md](https://github.com/uFawkes/uFawkes.dev/blob/main/DESIGN.md) and the machine-readable tokens at
 <https://ufawkes.dev/design/tokens.json>. Read it before changing colours, logos, fonts or UI copy in this
 repo. This repo's own [`DESIGN.md`](DESIGN.md) applies it here, in the same
 format (suite decision D11); change a token in uFawkes.dev first.
@@ -192,7 +192,7 @@ Status lives only on [Project #7](https://github.com/users/paruff/projects/7):
 no status labels, no ✅ in plans. Routing labels say who does the work, not its
 state. Work traces to `docs/ai-sdlc/<feature>/` intent → spec → plan; plans link
 issues, never list tasks. Statuses, Gate, lifecycle and owner decisions:
-[the board rules](https://github.com/paruff/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md#the-board-statuses-gates-and-moves).
+[the board rules](https://github.com/uFawkes/uFawkes.dev/blob/main/docs/ai-sdlc/suite-release/plan.md#the-board-statuses-gates-and-moves).
 
 ```bash
 # 1. Next item for an agent (label: the routing label you run as, claude-code or opencode)
