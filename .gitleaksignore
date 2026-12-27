@@ -1,0 +1,7 @@
+# Findings a person or agent reviewed: none is a real credential.
+
+# Login for a throwaway Dex container on the CI runner, on a spike branch.
+cead13493f748ac586b7593a507dee9134974a1b:.github/workflows/spike.yml:curl-auth-user:28
+
+# The public jwt.io example token, a fixture in the secret validator's self-test.
+b70df43b7813e7c064695c4bc97b1f2c172023da:scripts/test-check-secret-detection.sh:generic-api-key:101
