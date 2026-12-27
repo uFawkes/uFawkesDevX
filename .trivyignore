@@ -82,3 +82,9 @@ CVE-2026-140249 exp:2027-01-15
 CVE-2026-140250 exp:2027-01-15
 CVE-2026-140251 exp:2027-01-15
 CVE-2026-140252 exp:2027-01-15
+
+# domutils 2.8.0 in backstage/yarn.lock: the fix is only in 4.1.0, a major bump
+# that css-select 4 and htmlparser2 6 (via renderkid/pretty-error and svgo 2) do
+# not support. Fix path: upgrade Backstage when those chains move on.
+CVE-2026-145164 exp:2027-01-15
+CVE-2026-145165 exp:2027-01-15
