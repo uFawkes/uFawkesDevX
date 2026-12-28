@@ -5,6 +5,21 @@ All notable changes to uFawkesDevX will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1](https://github.com/uFawkes/uFawkesDevX/compare/v1.5.0...v1.5.1) (2026-12-28)
+
+
+### Fixed
+
+* **dora:** bring the event schema copy up to Obs 1.1.0 ([#206](https://github.com/uFawkes/uFawkesDevX/issues/206)) ([dd64c9a](https://github.com/uFawkes/uFawkesDevX/commit/dd64c9ac4689095052505a8baecc9ddbfb55741c))
+* **security:** clear new HIGH advisories in backstage ([#200](https://github.com/uFawkes/uFawkesDevX/issues/200)) ([94071e2](https://github.com/uFawkes/uFawkesDevX/commit/94071e234ed8f39b962461c2e95c7d0b9d6213af))
+* **security:** load the default gitleaks rules ([#198](https://github.com/uFawkes/uFawkesDevX/issues/198)) ([9950303](https://github.com/uFawkes/uFawkesDevX/commit/99503039bb3371b0cc41cbacebcd44546d2156ac))
+
+
+### Docs
+
+* make the README's Quick start work and test it nightly ([#205](https://github.com/uFawkes/uFawkesDevX/issues/205)) ([f7b31a2](https://github.com/uFawkes/uFawkesDevX/commit/f7b31a2f487d55847b9453772cbf0795f542b374))
+* review the AI policy for the quarter ([#207](https://github.com/uFawkes/uFawkesDevX/issues/207)) ([c977920](https://github.com/uFawkes/uFawkesDevX/commit/c9779200feeddd9a1f2d3bc91b5c88fafdccaf2a))
+
 ## [1.5.0](https://github.com/uFawkes/uFawkesDevX/compare/v1.4.0...v1.5.0) (2026-12-25)
 
 
