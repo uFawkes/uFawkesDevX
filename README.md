@@ -6,7 +6,7 @@ catalogs and scaffolds services, the Score service validates workload specs
 and triggers uFawkesPipe, and golden-path Cookiecutter templates give
 developers a pre-wired starting point in one command.
 
-**Start here:** [INTENT.md](INTENT.md) — what this repo is, its database status, and non-goals.
+**Start here:** [INTENT.md](INTENT.md) — what this repo is, and non-goals.
 
 ## Architecture
 
@@ -14,15 +14,16 @@ developers a pre-wired starting point in one command.
 ┌────────────────────────────────────────────────────────────────────────────────────┐
 │  fawkes-net  (external Docker bridge)                                              │
 │                                                                                    │
-│  ╔══════════════════════════╗   ╔═════════════════════════════════════════════╗    │
-│  ║  External Postgres       ║   ║  uFawkesDevX (this repo)                    ║    │
-│  ║  postgres:5432           ║   ║                                             ║    │
-│  ║  (source TBD, #57)       ║   ║  gateway:8000  (nginx:1.27-alpine)          ║    │
-│  ╚══════════════════════════╝   ║  backstage:7007  (custom build)             ║    │
-│            ▲   ▲               ║  score-service:8081/8082  (custom build)     ║    │
-│            │   │               ║  plugin-manager:8083  (custom build)         ║    │
-│     Coder DB   Backstage DB    ║  coder:7080  (ghcr.io/coder/coder:2.34.3)   ║    │
-│                                ╚═════════════════════════════════════════════╝    │
+│                 ╔══════════════════════════════════════════════╗                   │
+│                 ║  uFawkesDevX (this repo)                     ║                   │
+│                 ║                                              ║                   │
+│                 ║  gateway:8000  (nginx:1.27-alpine)           ║                   │
+│                 ║  backstage:7007  (our image, SQLite)         ║                   │
+│                 ║  score-service:8081/8082  (custom, SQLite)   ║                   │
+│                 ║  plugin-manager:8083  (custom build)         ║                   │
+│                 ║  coder:7080  (ghcr.io/coder/coder:2.34.3,    ║                   │
+│                 ║               built-in Postgres)             ║                   │
+│                 ╚══════════════════════════════════════════════╝                   │
 │                                        │                                          │
 │                     mounts /var/run/docker.sock                                   │
 │                                        │                                          │
@@ -46,28 +47,41 @@ developers a pre-wired starting point in one command.
 | Service | Port | Role |
 | --- | --- | --- |
 | Coder | 7080 | Cloud IDE — provisions ephemeral devcontainer workspaces |
-| Backstage | 7007 | Service catalog and scaffolding UI |
+| Backstage | 7007 | Service catalog and scaffolding UI, from [our own image](https://github.com/uFawkes/fawkes-backstage) |
+| Dex | 5556 | Signs people in to Backstage. Local test login: `learner@example.com`, password `fawkes-local` |
 | Score service | 8081 (API), 8082 (webhooks) | Validates Score workload specs, triggers uFawkesPipe |
 | Plugin Manager | 8083 | Manages platform extensions and plugins |
 | Gateway | 8000 | Unified entry point — `/api/score`, `/api/plugins` |
 
-Postgres is **not** run in this repo. `coder`, `backstage`, and `score-service`
-connect to an external Postgres reachable as `postgres:5432` on the `fawkes-net`
-network (see `compose.yaml`). That used to be
-[uFawkesRes](https://github.com/paruff/uFawkesRes), which is **deprecated**; its
-replacement is not decided yet (#57, suite plan AC-DEVX-01). Until it is, you
-must supply that Postgres yourself.
+You don't need a database. `score-service` and Backstage keep SQLite files on
+Docker volumes, and Coder runs its own built-in Postgres
+([ADR-0001](docs/adr/0001-no-separate-database-service.md)).
 
 ## Quick start
 
+You need Docker with Compose v2, `make` and `git`. Get the code:
+
 ```bash
-make check-gid   # find your Docker socket GID, set DOCKER_GID in .env
-make network
-make build && make up
+git clone https://github.com/uFawkes/uFawkesDevX.git
+cd uFawkesDevX
 ```
 
-See [docs/quickstart.md](docs/quickstart.md) for the full setup walkthrough,
-including database prerequisites and first-run steps.
+Start it. The second line lets Coder use your Docker socket:
+
+```bash
+cp .env.example .env
+echo "DOCKER_GID=$(make -s check-gid)" >> .env
+make up
+```
+
+`make up` returns once every service is healthy. Then open
+<http://localhost:7007> for Backstage, and sign in as `learner@example.com` with
+the password `fawkes-local`. Coder is at <http://localhost:7080>.
+[Live Acceptance](.github/workflows/live-acceptance.yml) runs this second block
+every night on a clean Linux machine.
+
+See [docs/quickstart.md](docs/quickstart.md) for the address Coder workspaces
+need, and Coder's first run.
 
 ## Coder cloud IDE
 

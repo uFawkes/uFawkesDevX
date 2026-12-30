@@ -146,6 +146,9 @@ def test_failed_release_exits_1_reports_it_and_names_the_way_back(box):
     back = box.events()[-1]
     assert (back["status"], back["commit_sha"]) == ("success", good)
     assert "first_commit_at" not in back, "going back is not a new change"
+    # uFawkesObs drops an event as a repeat when everything but its time is the same.
+    addresses = [event["pipeline_url"] for event in box.events()]
+    assert len(set(addresses)) == len(addresses), "each deploy is a run of its own"
 
 
 def test_way_back_is_not_a_commit_of_an_app_since_made_again(box):

@@ -30,21 +30,25 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Set up Node (Backstage bundle build, KL-17)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-
-      - name: Write .env
+      # Runs the README's own start commands, so the README can't drift from
+      # what works (AC-DEVX-01). The block is the bash one that holds `make up`.
+      - name: Run the README's Quick start
         run: |
-          cp .env.example .env
-          echo "DOCKER_GID=$(make -s check-gid)" >> .env
-
-      - name: make up
-        run: make up
+          awk '/^## /{q=($0=="## Quick start")}
+               q && /^```bash$/{b=1; t=""; next}
+               b && /^```$/{b=0; if (t ~ /(^|\n)make up\n/) printf "%s", t; next}
+               b{t=t $0 "\n"}' README.md > "$RUNNER_TEMP/quick-start.sh"
+          test -s "$RUNNER_TEMP/quick-start.sh" || {
+            echo "::error::README.md has no Quick start block with 'make up'"
+            exit 1
+          }
+          bash -euxo pipefail "$RUNNER_TEMP/quick-start.sh"
 
       - name: Live checks
         run: scripts/live-acceptance.sh
+
+      - name: Sign in to Backstage
+        run: scripts/live-sign-in.sh
 
       - name: Deploy, break and recover an app
         run: scripts/live-deploy.sh
