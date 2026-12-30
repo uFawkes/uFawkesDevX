@@ -80,12 +80,14 @@ EOF
 
 send_event() { # <success|failed> — only production counts, and only when an address is set
   [ "$env" = production ] && [ -n "${DORA_INGESTION_URL:-}" ] || return 0
+  # The address has to differ for each deploy: uFawkesObs drops an event as a repeat when all
+  # but its time is the same, and going back to an older commit would not count.
   local first="" range="$sha"
   [ -z "$last_healthy" ] || range="$last_healthy..$sha"
   first="$(TZ=UTC git -C "$app" log --reverse --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd "$range" 2> /dev/null | sed -n 1p)" || true
   curl -fsS --max-time 10 -o /dev/null -X POST -H "Content-Type: application/json" \
     ${DORA_API_KEY:+-H "Authorization: Bearer ${DORA_API_KEY}"} \
-    -d "{\"schema_version\":\"1.0\",\"event_type\":\"deployment\",\"repo\":\"local/$name\",\"service\":\"$name\",\"environment\":\"$env\",\"commit_sha\":\"$sha\",\"deployed_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"status\":\"$1\",\"pipeline_url\":\"http://localhost:$port/\"${first:+,\"first_commit_at\":\"$first\"}}" \
+    -d "{\"schema_version\":\"1.0\",\"event_type\":\"deployment\",\"repo\":\"local/$name\",\"service\":\"$name\",\"environment\":\"$env\",\"commit_sha\":\"$sha\",\"deployed_at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\",\"status\":\"$1\",\"pipeline_url\":\"http://localhost:$port/#deploy-$(date +%s)-$$\"${first:+,\"first_commit_at\":\"$first\"}}" \
     "${DORA_INGESTION_URL%/}/event" || echo "Warning: ${DORA_INGESTION_URL} didn't take the event, so this deployment isn't in the DORA metrics." >&2
 }
 

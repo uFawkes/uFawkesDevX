@@ -51,6 +51,7 @@ Gateway (nginx:8000)
 
 Backstage (:7007)
   ├── depends_on: Dex (:5556), whose network it shares
+  ├── writes: SQLite files on backstage-data volume (#57)
   ├── reads: backstage/catalog/*.yaml
   └── CONFLICT: new catalog entity YAMLs need Backstage restart
 
@@ -65,7 +66,7 @@ Plugin Manager (:8083)
   └── CONFLICT: plugin install affects Backstage hot-reload
 
 Coder (:7080)
-  ├── depends_on: PostgreSQL (external; provider TBD, #57)
+  ├── depends_on: its built-in Postgres, on the coder-home volume (#57)
   ├── mounts: /var/run/docker.sock
   └── CONFLICT: CODER_ACCESS_URL must be set correctly for workspace URLs
 ```
@@ -76,7 +77,6 @@ Coder (:7080)
 
 | Dependency | Change | Impact on uFawkesDevX | Verification |
 |---|---|---|---|
-| **External Postgres** | Schema change, port change, or downtime | `coder`, `backstage`, `score-service` fail to start | `psql -h postgres -U backstage -c "SELECT 1"` |
 | **uFawkesObs OTLP** (future) | Collector port or protocol change | Telemetry silently dropped; no metrics/logs/traces | `curl http://localhost:8888/metrics` |
 | **uFawkesPipe** (future) | Webhook URL or payload change | Score Service pipeline triggers fail | `curl http://localhost:8081/api/v1/pipelines` |
 | **uFawkes/fawkes-backstage** (ghcr.io) | New image tag | Sign-in, plugins or the catalog can break; the database upgrades itself and does not go back | `make backup` first, then `scripts/live-sign-in.sh` |

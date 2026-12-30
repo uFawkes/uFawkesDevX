@@ -15,6 +15,7 @@ learner can't deploy the app they made from a template.
 | S1 | `scripts/deploy.sh` and `make deploy`: one commit, one environment, with your own Docker access |
 | S2 | `deploy/staging.env` and `deploy/production.env` in the four templates |
 | S3 | `scripts/live-deploy.sh` in Live Acceptance: deploy, change, break, recover |
+| S4 | Each production event carries an address of its own, because uFawkesObs `v1.2.0` drops an event as a repeat when all but its time is the same. Without it, going back to an older commit counts neither as a deployment nor as a recovery |
 
 `compose.yaml` and the Score service don't change. The service gets no Docker socket (#182
 removed the Plugin Manager's).
@@ -26,4 +27,5 @@ removed the Plugin Manager's).
 | What the script decides: versions, settings, events, refusals | `pytest tests/unit/test_deploy_script.py`, with stubs for `docker` and `curl` |
 | It works on the real stack | Live Acceptance on the branch |
 | `dora-api` takes its events | By hand against uFawkesObs `v1.0.0`; see the pull request |
+| Going back counts (S4) | The unit test compares the addresses; by hand against uFawkesObs `v1.2.0`, see the pull request |
 | Not covered | macOS |

@@ -7,7 +7,11 @@ SQLite files on Docker volumes, and Coder runs its built-in Postgres. Back up by
 copying the `developerd-score-data`, `developerd-backstage-data` and
 `developerd-coder-home` volumes.
 
-## 1. Find your Docker GID
+## 1. Create `.env` and find your Docker GID
+
+```bash
+cp .env.example .env
+```
 
 Coder needs your host's `docker.sock` group ID to manage workspace
 containers:
