@@ -5,6 +5,18 @@ All notable changes to uFawkesDevX will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0](https://github.com/uFawkes/uFawkesDevX/compare/v1.5.1...v1.6.0) (2026-12-30)
+
+
+### Added
+
+* **backstage:** run our own Backstage image, with a local test login ([#197](https://github.com/uFawkes/uFawkesDevX/issues/197)) ([6b3e52e](https://github.com/uFawkes/uFawkesDevX/commit/6b3e52e597fc4acc612814a47145ed9c1e6b2b91))
+
+
+### Fixed
+
+* **deploy:** give each deploy event its own address ([#209](https://github.com/uFawkes/uFawkesDevX/issues/209)) ([01575a0](https://github.com/uFawkes/uFawkesDevX/commit/01575a0d0a316c2a0caaa94820d511243f090ede))
+
 ## [1.5.1](https://github.com/uFawkes/uFawkesDevX/compare/v1.5.0...v1.5.1) (2026-12-28)
 
 
