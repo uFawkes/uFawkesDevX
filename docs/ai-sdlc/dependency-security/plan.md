@@ -20,6 +20,7 @@ so `package.json` doesn't change.
 | S3   | Align `.trivyignore` with the current Security Findings table (run 43741231042) and keep KL-16 in sync so CI tracks the same accepted advisory set |
 | S4   | Bump same-major fixes for the 43 new HIGH advisories surfaced once the uFawkesPipe security-scanning reusable honours Trivy's exit code (#176, #169): lockfile bumps plus `resolutions` pins in `backstage/package.json` for `websocket-driver`, `ws@8.21.0` and `undici`; accept the 24 major-bump-only advisories (tar stays at 7.5.22 because Dependency Review flags any 7.x bump) in `.trivyignore` and update KL-16 to 55 |
 | S5   | #165 npm_and_yarn group bump: keep `react-router` on `^7.18.4` (8.x needs React 19's `useOptimistic`, which Backstage's React 18 does not have) |
+| S6   | Clear the HIGH/CRITICAL advisories that turned `main` red: `axios` 1.23.0, `es-toolkit` 1.54.0, `mysql2` 3.27.0 and `parse5` 8.1.1 in `backstage/yarn.lock` only; accept the two `domutils` 2.8.0 advisories (fixed only in 4.1.0, a major bump) in `.trivyignore` until 2027-01-15 and update KL-16 to 57 |
 
 ## Verification Strategy
 
