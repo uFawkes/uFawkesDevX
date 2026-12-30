@@ -57,7 +57,7 @@ Anything not in that table is not enforced.
 
 | Tool | Version | Used for |
 | --- | --- | --- |
-| OpenCode | 2.1.2, in the `fawkes-space` 2.2.0 development image | Main development agent |
+| OpenCode | 2.6.5, in the `fawkes-space` 3.3.0 development image | Main development agent |
 | OpenCode in GitHub comments (`/oc`) | action pinned by commit in `opencode.yml` (v2.4.4) | Answers comments. Model: Nemotron 3 Ultra on NVIDIA, or a free OpenCode Zen model |
 | Claude Code | not pinned here; whichever version the person runs | Development, review, docs |
 | Claude model | not pinned here; chosen per session | Used by Claude Code |
