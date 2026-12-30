@@ -20,9 +20,7 @@
 |---|---|---|---|
 | **Docker** 20.10+ | Host install | Yes | `docker --version` |
 | **Docker Compose** v2.0+ | Host install | Yes | `docker compose version` |
-| **fawkes-net** | `make network` | Yes | Shared external network (the Postgres provider joins it) |
-| **PostgreSQL** | External (uFawkesRes is deprecated; replacement TBD, #57) | Yes | `postgres:5432` on `fawkes-net` |
-| **Valkey** (Redis) | External (same provider as Postgres) | Optional | Only if Coder needs session store |
+| **fawkes-net** | `make network` | Yes | Shared external network (uFawkesObs joins it) |
 | **DOCKER_GID** | `.env` | Yes | `make check-gid` to determine |
 
 ### Services (Internal)
@@ -30,7 +28,8 @@
 | Service | Image | Port | Healthcheck | Profile |
 |---|---|---|---|---|
 | **Gateway** | `nginx:1.27-alpine` | 8000 | `nginx -t` | core |
-| **Backstage** | Custom build (Node) | 7007 | `curl -f http://localhost:7007/.backstage/health/v1/liveness` | core |
+| **Backstage** | `ghcr.io/paruff/fawkes-backstage:1.58.0-1` | 7007 | `node` fetches `/.backstage/health/v1/liveness` | core |
+| **Dex** | `ghcr.io/dexidp/dex:v2.46.0` | 5556 | `wget http://localhost:5556/dex/healthz` | core |
 | **Score Service** | Custom build (Node) | 8081 (API), 8082 (webhooks) | `node healthcheck.js` (in Dockerfile) | core |
 | **Plugin Manager** | Custom build (Node) | 8083 | `node healthcheck.js` (in Dockerfile) | core |
 | **Coder** | `ghcr.io/coder/coder:2.34.3` | 7080 | `curl -f http://localhost:7080/healthz` | core |
@@ -77,14 +76,14 @@ Backstage.
 ┌─────────────────────────────────────────────────────────┐
 │                   fawkes-net (external)                  │
 │                                                          │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────┐ │
-│  │  Postgres    │  │  uFawkesDevX │  │  uFawkesObs    │ │
-│  │  postgres    │  │  gateway     │  │  otel-collector│ │
-│  │  valkey      │  │  backstage   │  │  prometheus    │ │
-│  └──────┬──────┘  │  score       │  │  grafana       │ │
-│         │         │  plugins     │  └─────────────────┘ │
-│         │         │  coder       │                       │
-│         └─────────┴─────────────┘                       │
+│        ┌─────────────┐        ┌─────────────────┐       │
+│        │ uFawkesDevX │        │  uFawkesObs     │       │
+│        │ gateway     │        │  otel-collector │       │
+│        │ backstage   │        │  prometheus     │       │
+│        │ score       │        │  grafana        │       │
+│        │ plugins     │        └─────────────────┘       │
+│        │ coder       │                                  │
+│        └─────────────┘                                  │
 └─────────────────────────────────────────────────────────┘
 ```
 
@@ -115,7 +114,7 @@ make network        # create fawkes-net if missing
 make check-gid      # verify DOCKER_GID in .env
 
 # 2. Build custom images
-make build          # backstage, score-service, plugin-manager
+make build          # score-service, plugin-manager
 
 # 3. Start all services
 make up             # docker compose up -d
@@ -125,12 +124,13 @@ make health         # check all services report healthy
 ```
 
 **Dependency Order:**
-1. PostgreSQL (external; uFawkesRes is deprecated, replacement TBD, #57) must be running first
-2. Gateway depends on Backstage + Score Service (via `depends_on`)
-3. Backstage depends on PostgreSQL (external)
-4. Score Service depends on PostgreSQL (external)
-5. Coder depends on PostgreSQL (external)
-6. Plugin Manager has no runtime dependencies
+1. Gateway starts after Backstage, Score Service and Plugin Manager (via `depends_on`)
+2. Backstage waits for Dex and shares its network: restart both together (`docker compose restart dex backstage`)
+3. Score Service, Coder and Plugin Manager wait for nothing
+
+No service needs a database started first. Backstage and Score Service use
+SQLite files on their volumes, and Coder runs its built-in Postgres
+([ADR-0001](docs/adr/0001-no-separate-database-service.md)).
 
 ---
 
@@ -144,7 +144,6 @@ make health         # check all services report healthy
 | Score Webhooks | `curl -f http://localhost:8082/health` | 200 OK | 5s |
 | Plugin Manager | `curl -f http://localhost:8083/health` | 200 OK | 5s |
 | Coder | `curl -f http://localhost:7080/healthz` | 200 OK | 5s |
-| PostgreSQL | `psql -h postgres -U backstage -c "SELECT 1"` | 1 | 5s |
 
 ---
 

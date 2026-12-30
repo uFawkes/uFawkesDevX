@@ -7,7 +7,7 @@
 
 
 exclude: |-
-  ^graphify-out/|^\.opencode/|^\.serena/|^\.agents/logs/|^\.claude/worktrees/|^backstage/(\.yarn/|packages/|yarn\.lock|\.yarnrc\.yml|\.eslintrc\.js|\.eslintignore|\.prettierignore|\.gitignore|backstage\.json|package\.json|tsconfig\.json|playwright\.config\.ts)
+  ^graphify-out/|^\.opencode/|^\.serena/|^\.agents/logs/|^\.claude/worktrees/
 
 # One `pre-commit install` sets up every stage below (commit-msg and pre-push
 # hooks are defined but only run if they are installed).
@@ -377,8 +377,8 @@ repos:
   # Shared shift-left hooks from uFawkesPipe (keep last: the stamps record that
   # every hook above ran). Tools that aren't hooks run through scripts/shift-left.sh.
   # ============================================================================
-  - repo: https://github.com/paruff/uFawkesPipe
-    rev: v3.1.1
+  - repo: https://github.com/uFawkes/uFawkesPipe
+    rev: v3.1.2
     hooks:
       - id: shift-left-parity
       - id: semgrep
