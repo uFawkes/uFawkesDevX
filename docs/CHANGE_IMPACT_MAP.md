@@ -22,7 +22,7 @@
 | `compose.override.yaml` | Dev-only overrides | `make health`, `make test-acceptance` | README.md (dev overrides section) | All |
 | `.env.example` | `make check-env`, CI env validation | `make health` | README.md (prerequisites) | All (env vars) |
 | `backstage/catalog/*.yaml` | Backstage catalog | `curl localhost:7007/api/catalog/entities`, TechDocs build | README.md (catalog section) | Backstage |
-| `backstage/Dockerfile` | `make build-backstage` | `make health`, TechDocs build | docs/quickstart.md | Backstage |
+| `backstage/dex.yaml`, `backstage/catalog/users.yaml` | Backstage sign-in: the two must name the same user | `scripts/live-sign-in.sh` | docs/quickstart.md | Dex, Backstage |
 | `score-service/src/*` | `make build-score-service` | `make api-test`, `make test` | docs/score-integration.md | Score Service |
 | `score-service/Dockerfile` | `make build-score-service` | `make health` | — | Score Service |
 | `plugin-manager/src/*` | `make build-plugin-manager` | `make test` | docs/quickstart.md | Plugin Manager |
@@ -50,7 +50,8 @@ Gateway (nginx:8000)
   └── CONFLICT: changing gateway/nginx.conf affects all routed services
 
 Backstage (:7007)
-  ├── depends_on: SQLite files on backstage-data volume (#57)
+  ├── depends_on: Dex (:5556), whose network it shares
+  ├── writes: SQLite files on backstage-data volume (#57)
   ├── reads: backstage/catalog/*.yaml
   └── CONFLICT: new catalog entity YAMLs need Backstage restart
 
@@ -78,7 +79,7 @@ Coder (:7080)
 |---|---|---|---|
 | **uFawkesObs OTLP** (future) | Collector port or protocol change | Telemetry silently dropped; no metrics/logs/traces | `curl http://localhost:8888/metrics` |
 | **uFawkesPipe** (future) | Webhook URL or payload change | Score Service pipeline triggers fail | `curl http://localhost:8081/api/v1/pipelines` |
-| **Backstage upstream** (npm) | Breaking change in @backstage/* packages | Backstage build fails; catalog/templates break | `docker compose build backstage` |
+| **uFawkes/fawkes-backstage** (ghcr.io) | New image tag | Sign-in, plugins or the catalog can break; the database upgrades itself and does not go back | `make backup` first, then `scripts/live-sign-in.sh` |
 | **Coder upstream** (ghcr.io) | Breaking change in `coder:2.34.3` | Workspace provisioning fails | `make coder-workspace && curl http://localhost:7080/healthz` |
 
 ---

@@ -18,7 +18,7 @@ developers a pre-wired starting point in one command.
 │                 ║  uFawkesDevX (this repo)                     ║                   │
 │                 ║                                              ║                   │
 │                 ║  gateway:8000  (nginx:1.27-alpine)           ║                   │
-│                 ║  backstage:7007  (custom build, SQLite)      ║                   │
+│                 ║  backstage:7007  (our image, SQLite)         ║                   │
 │                 ║  score-service:8081/8082  (custom, SQLite)   ║                   │
 │                 ║  plugin-manager:8083  (custom build)         ║                   │
 │                 ║  coder:7080  (ghcr.io/coder/coder:2.34.3,    ║                   │
@@ -47,7 +47,8 @@ developers a pre-wired starting point in one command.
 | Service | Port | Role |
 | --- | --- | --- |
 | Coder | 7080 | Cloud IDE — provisions ephemeral devcontainer workspaces |
-| Backstage | 7007 | Service catalog and scaffolding UI |
+| Backstage | 7007 | Service catalog and scaffolding UI, from [our own image](https://github.com/uFawkes/fawkes-backstage) |
+| Dex | 5556 | Signs people in to Backstage. Local test login: `learner@example.com`, password `fawkes-local` |
 | Score service | 8081 (API), 8082 (webhooks) | Validates Score workload specs, triggers uFawkesPipe |
 | Plugin Manager | 8083 | Manages platform extensions and plugins |
 | Gateway | 8000 | Unified entry point — `/api/score`, `/api/plugins` |
@@ -58,8 +59,7 @@ Docker volumes, and Coder runs its own built-in Postgres
 
 ## Quick start
 
-You need Docker with Compose v2, `make`, `git`, and Node 22 or 24 (it builds the
-Backstage bundle). Get the code:
+You need Docker with Compose v2, `make` and `git`. Get the code:
 
 ```bash
 git clone https://github.com/uFawkes/uFawkesDevX.git
@@ -75,7 +75,8 @@ make up
 ```
 
 `make up` returns once every service is healthy. Then open
-<http://localhost:7007> for Backstage and <http://localhost:7080> for Coder.
+<http://localhost:7007> for Backstage, and sign in as `learner@example.com` with
+the password `fawkes-local`. Coder is at <http://localhost:7080>.
 [Live Acceptance](.github/workflows/live-acceptance.yml) runs this second block
 every night on a clean Linux machine.
 
