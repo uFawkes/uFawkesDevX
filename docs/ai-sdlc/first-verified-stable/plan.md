@@ -10,7 +10,7 @@ and the tasks are issues on [Project #7](https://github.com/users/paruff/project
 
 | Criterion | Evidence |
 | --- | --- |
-| AC-DEVX-01 | A clean-host transcript of the latest 1.x (paruff/uFawkesDevX#146), plus that release's `live-acceptance.yml` run for Linux |
+| AC-DEVX-01 | A clean-host transcript of the latest 1.x (paruff/uFawkesDevX#146), plus that release's `live-acceptance.yml` run for Linux. Linux half recorded for 1.6.1: [`evidence-1.6.1.md`](evidence-1.6.1.md) |
 | The decision is recorded | [ADR-0001](../../adr/0001-no-separate-database-service.md) on `main` |
 
 ### Make commands
