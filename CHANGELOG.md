@@ -5,6 +5,14 @@ All notable changes to uFawkesDevX will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.2](https://github.com/uFawkes/uFawkesDevX/compare/v1.6.1...v1.6.2) (2026-12-31)
+
+
+### Docs
+
+* **devx:** record the 1.6.1 clean-host run for AC-DEVX-01 ([#215](https://github.com/uFawkes/uFawkesDevX/issues/215)) ([c9a22d7](https://github.com/uFawkes/uFawkesDevX/commit/c9a22d70737c193aa980913ff5d814f85d889853))
+* tell 1.6.x upgraders to back up first ([#216](https://github.com/uFawkes/uFawkesDevX/issues/216)) ([1dcc603](https://github.com/uFawkes/uFawkesDevX/commit/1dcc603045d813567dcf52e82b158fb8b5eaba60))
+
 ## [1.6.1](https://github.com/uFawkes/uFawkesDevX/compare/v1.6.0...v1.6.1) (2026-12-30)
 
 
