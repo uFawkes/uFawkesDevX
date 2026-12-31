@@ -101,6 +101,9 @@ make build
 make up
 ```
 
+Right after the upgrade, Backstage can refuse your sign-in for a minute or two,
+until it has loaded the test login. Wait, then try again.
+
 To go back to 1.5.1, or to see what `make backup` leaves out, read
 [Backups](DEPLOYMENT_STRATEGY.md#backups).
 

@@ -78,8 +78,9 @@ Backstage.
 
 ### Going back from 1.6.x to 1.5.1
 
-Restore the Backstage archive you made before the upgrade. Anything Backstage
-saved since then is lost. Run `make down` while you are still on 1.6.x: 1.5.1
+Restore the Backstage archive you made before the upgrade. Without it, 1.5.1's
+Backstage does not start on the upgraded database: it reports "The migration
+directory is corrupt". Anything Backstage saved since the backup is lost. Run `make down` while you are still on 1.6.x: 1.5.1
 has no Dex service, so a Dex left running keeps port 7007.
 
 ```bash
