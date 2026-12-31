@@ -1,0 +1,180 @@
+# Throwaway: proves the 1.5.1 -> 1.6.1 upgrade, backup and restore for DevX 216.
+# This branch is deleted after the run.
+name: Throwaway upgrade run
+
+on:
+  push:
+    branches: [claude/throwaway-upgrade-216]
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    name: 1.5.1 to 1.6.1 with backup and restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      MARK: https://example.invalid/upgrade-marker/catalog-info.yaml
+      B: http://localhost:7007
+      SCORE: http://localhost:8081/api/v1/specs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "22"
+
+      - name: Helpers
+        run: |
+          cat > "$RUNNER_TEMP/lib.sh" <<'LIB'
+          say() { echo "::notice::$*"; }
+          die() { echo "::error::$*"; exit 1; }
+          guest_token() {
+            curl -fsS "$B/api/auth/guest/refresh" | python3 -c 'import json,sys; print(json.load(sys.stdin)["backstageIdentity"]["token"])'
+          }
+          # The same walk as scripts/live-sign-in.sh, printing the token
+          dex_token() {
+            local w form pw
+            w=$(mktemp -d)
+            pw=$(docker compose exec -T dex printenv BACKSTAGE_PASSWORD)
+            form=$(curl -fsSL -b "$w/c" -c "$w/c" -o /dev/null -w '%{url_effective}' \
+              "$B/api/auth/oidc/start?env=production&flow=popup&scope=openid%20profile%20email&origin=$B")
+            curl -fsSL -b "$w/c" -c "$w/c" -o "$w/r" --data-urlencode "login=learner@example.com" --data-urlencode "password=$pw" "$form"
+            python3 -c 'import re,sys; from urllib.parse import unquote; print(re.search(r"\"backstageIdentity\":\{.*?\"token\":\"([^\"]+)\"", unquote(open(sys.argv[1]).read())).group(1))' "$w/r"
+          }
+          has_location() { local body; body=$(curl -fsS -H "Authorization: Bearer $1" "$B/api/catalog/locations") && grep -q "$MARK" <<<"$body"; }
+          has_spec() { local body; body=$(curl -fsS "$SCORE/upgrade-marker") && grep -q '"name":"upgrade-marker"' <<<"$body"; }
+          has_spec_file() { docker compose exec -T score-service test -f /app/specs/upgrade-marker.yaml; }
+          has_setting() {
+            sudo python3 - <<'PY'
+          import sqlite3, sys
+          db = sqlite3.connect("file:/var/lib/docker/volumes/developerd-backstage-data/_data/user-settings.sqlite?mode=ro", uri=True)
+          for (t,) in db.execute("select name from sqlite_master where type='table'"):
+              for row in db.execute(f'select * from "{t}"'):
+                  if any("before-upgrade" in str(v) for v in row):
+                      sys.exit(0)
+          sys.exit(1)
+          PY
+          }
+          wait_ready() {
+            for _ in $(seq 60); do
+              curl -fsS -o /dev/null "$B/.backstage/health/v1/readiness" && curl -fsS -o /dev/null http://localhost:8081/health && return 0
+              sleep 5
+            done
+            die "services did not become ready"
+          }
+          restore() {
+            docker run --rm -v "developerd-$1-data:/data" -v "$(pwd)/backups:/backup:ro" alpine:3.20 \
+              sh -c "rm -rf /data/* && tar xzf /backup/$(basename "$(ls backups/$1-*.tar.gz | head -1)") -C /data"
+          }
+          LIB
+
+      - name: Start 1.5.1
+        run: |
+          git checkout -q v1.5.1
+          cp .env.example .env
+          echo "DOCKER_GID=$(make -s check-gid)" >> .env
+          make up
+
+      - name: Add data on 1.5.1
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/lib.sh"
+          wait_ready
+          t=$(guest_token)
+          curl -fsS -X POST -H "Authorization: Bearer $t" -H 'Content-Type: application/json' \
+            -d "{\"type\":\"url\",\"target\":\"$MARK\"}" "$B/api/catalog/locations"
+          curl -fsS -X POST -H 'Content-Type: application/json' \
+            -d '{"apiVersion":"score.dev/v1b1","metadata":{"name":"upgrade-marker"},"containers":{"web":{"image":"nginx:1.27-alpine"}}}' "$SCORE"
+          curl -fsS -X PUT -H "Authorization: Bearer $t" -H 'Content-Type: application/json' \
+            -d '{"value":"before-upgrade"}' "$B/api/user-settings/buckets/upgrade/keys/marker"
+          has_location "$t" || die "location not stored on 1.5.1"
+          has_spec || die "spec not stored on 1.5.1"
+          has_spec_file || die "spec file not written on 1.5.1"
+          has_setting || die "user setting not stored on 1.5.1"
+          say "1.5.1 up; added a catalog location, a Score spec and a user setting"
+
+      - name: Upgrade as README says
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/lib.sh"
+          make down
+          make backup
+          git checkout -q v1.6.1
+          make build
+          make up
+          say "upgrade: make down, make backup, v1.6.1, make build, make up all succeeded; archives: $(cd backups && ls | tr '\n' ' ')"
+
+      - name: Check data on 1.6.1
+        run: |
+          set -uo pipefail
+          . "$RUNNER_TEMP/lib.sh"
+          wait_ready
+          scripts/live-sign-in.sh || die "sign-in failed on 1.6.1"
+          t=$(dex_token) || die "no token on 1.6.1"
+          lost=""
+          has_location "$t" || lost="$lost catalog-location"
+          has_spec || lost="$lost score-spec"
+          has_spec_file || lost="$lost spec-file"
+          has_setting || lost="$lost user-setting-row"
+          [ -z "$lost" ] || die "DATA LOSS after upgrade:$lost"
+          say "1.6.1: learner signs in; location, spec, spec file and the user-setting row are all there"
+
+      - name: Restore on 1.6.1
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/lib.sh"
+          t=$(dex_token)
+          id=$(curl -fsS -H "Authorization: Bearer $t" "$B/api/catalog/locations" | python3 -c 'import json,os,sys; print([x["data"]["id"] for x in json.load(sys.stdin) if x["data"]["target"]==os.environ["MARK"]][0])')
+          curl -fsS -X DELETE -H "Authorization: Bearer $t" "$B/api/catalog/locations/$id"
+          curl -fsS -X DELETE "$SCORE/upgrade-marker"
+          if has_location "$t" || has_spec; then die "delete did not remove the markers"; fi
+          docker compose stop backstage score-service
+          restore score
+          restore backstage
+          docker compose start backstage score-service
+          wait_ready
+          t=$(dex_token)
+          has_location "$t" || die "restore did not bring the location back"
+          has_spec || die "restore did not bring the spec back"
+          if has_spec_file; then f="came back"; else f="did NOT come back (make backup does not copy it)"; fi
+          say "restore on 1.6.1: deleted location and spec both came back; the spec's YAML file $f"
+
+      - name: Go back to 1.5.1 without restoring
+        run: |
+          set -uo pipefail
+          . "$RUNNER_TEMP/lib.sh"
+          make down
+          git checkout -q v1.5.1
+          make build
+          if timeout 420 make up && sleep 30 && curl -fsS -o /dev/null "$B/.backstage/health/v1/readiness"; then
+            say "no restore: 1.5.1 STARTED on the database 1.6.1 had upgraded"
+          else
+            why=$(docker compose logs --no-color backstage 2>&1 | grep -iE 'migration' | head -3 | cut -c1-400 | tr '\n' ' ')
+            say "no restore: 1.5.1 did not come up on the upgraded database. Log: $why"
+          fi
+
+      - name: Go back as DEPLOYMENT_STRATEGY says
+        run: |
+          set -euo pipefail
+          . "$RUNNER_TEMP/lib.sh"
+          make down
+          restore backstage
+          make build
+          make up
+          wait_ready
+          t=$(guest_token)
+          has_location "$t" || die "DATA LOSS going back: location"
+          has_spec || die "DATA LOSS going back: spec"
+          has_setting || die "DATA LOSS going back: user setting"
+          say "back on 1.5.1 with the Backstage archive restored: location, spec and user setting are all there"
+
+      - name: Logs on failure
+        if: failure()
+        run: |
+          out=$( { docker compose ps -a; docker compose logs --no-color --tail=25 backstage score-service; } 2>&1 | tail -60 | cut -c1-200)
+          out=${out//'%'/'%25'}; out=${out//$'\n'/'%0A'}
+          echo "::error title=logs::$out"
