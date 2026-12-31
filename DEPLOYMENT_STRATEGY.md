@@ -1,6 +1,6 @@
 # Deployment Strategy — uFawkesDevX
 
-**Status:** Active | **Owner:** Platform Team | **Last Updated:** 2026-09-14
+**Status:** Active | **Owner:** Platform Team | **Last Updated:** 2026-12-31
 
 ---
 
@@ -46,10 +46,18 @@
 
 ### Backups
 
+**Before you upgrade to 1.6.x, back up.** Its Backstage upgrades the database
+when it first starts, and only a backup takes you back.
+
 `make backup` archives the `developerd-backstage-data` and
-`developerd-score-data` volumes into timestamped files under `backups/`:
+`developerd-score-data` volumes into timestamped files under `backups/`. It
+copies nothing else: Score spec files, plugins and Coder's data are on other
+volumes. Stop the stack first, because a SQLite file copied while it is being
+written can be
+[corrupt](https://www.sqlite.org/howtocorrupt.html):
 
 ```bash
+make down    # keeps the data volumes
 make backup
 # backups/backstage-20261217T120000Z.tar.gz
 # backups/score-20261217T120000Z.tar.gz
@@ -67,6 +75,22 @@ docker compose start backstage score-service
 
 Replace `score` with `backstage` and the volume name accordingly to restore
 Backstage.
+
+### Going back from 1.6.x to 1.5.1
+
+Restore the Backstage archive you made before the upgrade. Anything Backstage
+saved since then is lost. Run `make down` while you are still on 1.6.x: 1.5.1
+has no Dex service, so a Dex left running keeps port 7007.
+
+```bash
+make down
+git checkout v1.5.1
+docker run --rm -v developerd-backstage-data:/data \
+  -v "$(pwd)/backups:/backup:ro" alpine:3.20 \
+  sh -c 'rm -rf /data/* && tar xzf /backup/backstage-<timestamp>.tar.gz -C /data'
+make build    # 1.5.1 builds Backstage on your machine: Node 22 or 24
+make up
+```
 
 ---
 

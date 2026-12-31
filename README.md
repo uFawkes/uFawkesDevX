@@ -83,6 +83,27 @@ every night on a clean Linux machine.
 See [docs/quickstart.md](docs/quickstart.md) for the address Coder workspaces
 need, and Coder's first run.
 
+## Upgrading to 1.6.x
+
+**Back up before you start 1.6.x.** Its Backstage upgrades your database the
+first time it starts, and only a backup takes you back. In your clone, stop the
+stack and back up. `make down` keeps your data volumes.
+
+```bash
+make down
+make backup
+```
+
+Then get the new code (`git pull`), rebuild the services and start:
+
+```bash
+make build
+make up
+```
+
+To go back to 1.5.1, or to see what `make backup` leaves out, read
+[Backups](DEPLOYMENT_STRATEGY.md#backups).
+
 ## Coder cloud IDE
 
 Coder provisions per-developer devcontainer workspaces on the host Docker
