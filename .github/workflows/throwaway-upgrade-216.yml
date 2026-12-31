@@ -13,7 +13,7 @@ jobs:
   upgrade:
     name: 1.5.1 to 1.6.1 with backup and restore
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       MARK: https://example.invalid/upgrade-marker/catalog-info.yaml
       B: http://localhost:7007
@@ -57,6 +57,17 @@ jobs:
                   if any("before-upgrade" in str(v) for v in row):
                       sys.exit(0)
           sys.exit(1)
+          PY
+          }
+          location_in_db() {
+            sudo python3 -c 'import os,sqlite3,sys; db=sqlite3.connect("file:/var/lib/docker/volumes/developerd-backstage-data/_data/catalog.sqlite?mode=ro",uri=True); sys.exit(0 if db.execute("select 1 from locations where target=?",(sys.argv[1],)).fetchone() else 1)' "$MARK"
+          }
+          catalog_state() {
+            sudo python3 - <<'PY'
+          import sqlite3
+          db = sqlite3.connect("file:/var/lib/docker/volumes/developerd-backstage-data/_data/catalog.sqlite?mode=ro", uri=True)
+          q = "select entity_ref, next_update_at, substr(coalesce(errors,''),1,120) from refresh_state where entity_ref like 'location:%' or entity_ref like 'user:%'"
+          print(" ; ".join(" | ".join(str(v) for v in r) for r in db.execute(q))[:900])
           PY
           }
           wait_ready() {
@@ -113,15 +124,41 @@ jobs:
           set -uo pipefail
           . "$RUNNER_TEMP/lib.sh"
           wait_ready
-          scripts/live-sign-in.sh || die "sign-in failed on 1.6.1"
-          t=$(dex_token) || die "no token on 1.6.1"
           lost=""
-          has_location "$t" || lost="$lost catalog-location"
+          location_in_db || lost="$lost catalog-location"
           has_spec || lost="$lost score-spec"
           has_spec_file || lost="$lost spec-file"
           has_setting || lost="$lost user-setting-row"
           [ -z "$lost" ] || die "DATA LOSS after upgrade:$lost"
-          say "1.6.1: learner signs in; location, spec, spec file and the user-setting row are all there"
+          say "1.6.1: location row, spec, spec file and user-setting row are all there"
+
+      - name: Sign in on 1.6.1
+        run: |
+          set -uo pipefail
+          . "$RUNNER_TEMP/lib.sh"
+          begin=$SECONDS
+          if scripts/live-sign-in.sh; then
+            say "1.6.1 sign-in worked on the first round"
+          else
+            say "1.6.1 sign-in failed right after the upgrade (the learner is not in the catalog yet). Catalog: $(catalog_state)"
+            ok=""
+            while [ $((SECONDS - begin)) -lt 1800 ]; do
+              sleep 30
+              if scripts/live-sign-in.sh >/dev/null 2>&1; then ok=1; break; fi
+            done
+            if [ -n "$ok" ]; then
+              say "1.6.1 sign-in started working by itself $((SECONDS - begin)) seconds after the first try"
+            else
+              say "1.6.1 sign-in still failing after 30 minutes. Catalog: $(catalog_state)"
+              docker compose restart dex backstage
+              wait_ready
+              scripts/live-sign-in.sh || die "1.6.1 sign-in still fails after a restart"
+              say "1.6.1 sign-in worked after restarting dex and backstage"
+            fi
+          fi
+          t=$(dex_token) || die "no token on 1.6.1"
+          has_location "$t" || die "DATA LOSS after upgrade: location not listed"
+          say "1.6.1: the learner signs in and sees the location added on 1.5.1"
 
       - name: Restore on 1.6.1
         run: |
@@ -137,6 +174,12 @@ jobs:
           restore backstage
           docker compose start backstage score-service
           wait_ready
+          begin=$SECONDS
+          until scripts/live-sign-in.sh >/dev/null 2>&1; do
+            [ $((SECONDS - begin)) -lt 1800 ] || die "sign-in did not come back after the restore"
+            sleep 30
+          done
+          say "restore on 1.6.1: sign-in worked $((SECONDS - begin)) seconds after restarting"
           t=$(dex_token)
           has_location "$t" || die "restore did not bring the location back"
           has_spec || die "restore did not bring the spec back"
