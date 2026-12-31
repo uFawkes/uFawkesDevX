@@ -12,8 +12,8 @@ stack, with no outside database.
 **Why now:** Release Please has published stable 1.x tags, but none has been
 verified. Public pages call uFawkesDevX unverified until one passes AC-DEVX-01.
 
-**Outcome:** the first 1.x tag with a clean-host transcript. This folder is
-renamed to that version when it is known.
+**Outcome:** the first 1.x tag with a clean-host transcript. That is 1.6.1,
+which names this folder ([evidence](evidence-1.6.1.md)).
 
 ## Non-goals
 
