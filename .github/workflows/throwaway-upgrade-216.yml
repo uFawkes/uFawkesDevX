@@ -30,7 +30,7 @@ jobs:
       - name: Helpers
         run: |
           cat > "$RUNNER_TEMP/lib.sh" <<'LIB'
-          say() { echo "::notice::$*"; }
+          say() { printf '\n::notice::%s\n' "$*"; }
           die() { echo "::error::$*"; exit 1; }
           guest_token() {
             curl -fsS "$B/api/auth/guest/refresh" | python3 -c 'import json,sys; print(json.load(sys.stdin)["backstageIdentity"]["token"])'
@@ -188,17 +188,18 @@ jobs:
 
       - name: Go back to 1.5.1 without restoring
         run: |
-          set -uo pipefail
+          set +e
           . "$RUNNER_TEMP/lib.sh"
           make down
           git checkout -q v1.5.1
           make build
-          if timeout 420 make up && sleep 30 && curl -fsS -o /dev/null "$B/.backstage/health/v1/readiness"; then
-            say "no restore: 1.5.1 STARTED on the database 1.6.1 had upgraded"
-          else
-            why=$(docker compose logs --no-color backstage 2>&1 | grep -iE 'migration' | head -3 | cut -c1-400 | tr '\n' ' ')
-            say "no restore: 1.5.1 did not come up on the upgraded database. Log: $why"
-          fi
+          timeout 420 make up
+          echo "make up exit: $?"
+          sleep 30
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$B/.backstage/health/v1/readiness")
+          docker compose logs --no-color backstage > "$RUNNER_TEMP/back.log" 2>&1
+          grep -iE 'threw an error|corrupt|migration|StartupError|Backend startup failed|is missing' "$RUNNER_TEMP/back.log" | cut -c1-900 | head -30
+          say "no restore: 1.5.1 readiness answered HTTP $code on the database 1.6.1 had upgraded"
 
       - name: Go back as DEPLOYMENT_STRATEGY says
         run: |
