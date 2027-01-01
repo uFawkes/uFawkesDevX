@@ -24,3 +24,4 @@ which runs the tools that aren't hooks (doctor, agent gate, triage,
 | The checks actually run in a clone      | `make doctor`                                                                             |
 | One Pipe release, no unreleased pin     | `grep -rn "uFawkesPipe" .github/workflows .pre-commit-config.yaml` names only v3.1.2       |
 | Nothing slips back                       | uFawkes.dev's `/status/` matrix, rebuilt daily                                            |
+| Newer shellcheck hook (#223)             | All hooks in CI, the secret-detection self-test and Live Acceptance (`live-deploy.sh`)    |
