@@ -5,6 +5,13 @@ All notable changes to uFawkesDevX will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.3](https://github.com/uFawkes/uFawkesDevX/compare/v1.6.2...v1.6.3) (2027-01-01)
+
+
+### Docs
+
+* **devx:** move the first verified release docs to ai-sdlc/1.6.1 ([#218](https://github.com/uFawkes/uFawkesDevX/issues/218)) ([68fcc96](https://github.com/uFawkes/uFawkesDevX/commit/68fcc962b8ea345ea2490a05ea2de989891220cb))
+
 ## [1.6.2](https://github.com/uFawkes/uFawkesDevX/compare/v1.6.1...v1.6.2) (2026-12-31)
 
 
