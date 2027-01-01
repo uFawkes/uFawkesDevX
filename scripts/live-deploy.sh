@@ -6,7 +6,11 @@ cd "$(dirname "$0")/.."
 
 app=live-deploy-app
 image() { docker inspect -f '{{.Config.Image}}' "$(docker compose -p "$app-$1" ps -aq)"; }
-says() { curl -fsS "http://localhost:8092/" | grep -q "$1" || fail "production doesn't say '$1'"; }
+says() {
+  local page
+  # Fetch first: piping into grep -q can race under pipefail, and curl's failure must still fail.
+  page=$(curl -fsS "http://localhost:8092/") && grep -q "$1" <<< "$page" || fail "production doesn't say '$1'"
+}
 fail() {
   echo "FAIL $*" >&2
   exit 1
